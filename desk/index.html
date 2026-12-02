@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Group 4 Final Project Desk</title>
+<style>
+:root{--bg:#faf7f0;--sf:#fff;--tx:#25231f;--mt:#7a766c;--ac:#1d7a5f;--ac2:#e3f3ec;--bd:#e6e0d2;--wn:#c46a1b;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#171613;--sf:#23211d;--tx:#f1eee6;--mt:#a29d90;--ac:#5fcfa6;--ac2:#163a2d;--bd:#38352e;--wn:#f0a05b;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#171613;--sf:#23211d;--tx:#f1eee6;--mt:#a29d90;--ac:#5fcfa6;--ac2:#163a2d;--bd:#38352e;--wn:#f0a05b;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+main{max-width:760px;margin:0 auto;padding:18px 14px 60px}
+h1{font-size:24px;margin:0 0 2px}.sub{color:var(--mt);margin:0 0 14px}
+.hero{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.pill{background:var(--sf);border:1px solid var(--bd);border-radius:20px;padding:6px 12px;font-size:14px}
+.pill b{color:var(--ac)}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 12px}
+.tabs button,.tog{border:1px solid var(--bd);background:var(--sf);color:var(--tx);border-radius:18px;padding:7px 13px;font:inherit;font-size:14px;cursor:pointer}
+.tabs button.on{background:var(--ac);color:var(--bg);border-color:var(--ac);font-weight:600}
+.bar{height:12px;background:var(--bd);border-radius:8px;overflow:hidden;margin:4px 0 4px}.bar i{display:block;height:100%;background:var(--ac);transition:width .3s}
+.pc{display:flex;justify-content:space-between;color:var(--mt);font-size:13px;margin-bottom:10px}
+.day{margin:20px 0 6px;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.day h2{font-size:18px;margin:0}.day small{color:var(--mt)}
+.now{background:var(--wn);color:#fff;border-radius:10px;padding:1px 9px;font-size:12px;font-weight:700}
+ul{list-style:none;margin:0;padding:0}
+li.t{background:var(--sf);border:1px solid var(--bd);border-radius:14px;padding:11px 12px;margin:0 0 8px;display:grid;grid-template-columns:30px 1fr;gap:4px 10px}
+li.t.d{opacity:.6}li.t.d .tx{text-decoration:line-through}
+.ck{width:28px;height:28px;border-radius:9px;border:2px solid var(--ac);background:transparent;color:var(--bg);font-size:17px;line-height:1;cursor:pointer;padding:0}
+.ck.y{background:var(--ac)}.ck.p{background:var(--ac2);color:var(--ac)}
+.tx{align-self:center}.tm{color:var(--wn);font-size:13px;font-weight:600;margin-left:6px;white-space:nowrap}
+.chips{grid-column:2;display:flex;gap:5px;flex-wrap:wrap}
+.ck:disabled,.chip:disabled{cursor:default}.chip{border:1px solid var(--bd);background:transparent;color:var(--mt);border-radius:14px;padding:3px 10px;font:inherit;font-size:12.5px;cursor:pointer}
+.chip.y{background:var(--ac2);color:var(--ac);border-color:var(--ac);font-weight:600}.chip.me{outline:2px solid var(--wn)}
+.foot{color:var(--mt);font-size:13px;margin-top:22px}.empty{color:var(--mt);padding:10px 2px}
+</style></head><body><main>
+<h1>Group 4 Final Project Desk 🗓️</h1>
+<p class="sub">Tick a task for everyone, or tick a name for just that person.</p>
+<div class="hero" id="hero"></div>
+<div class="tabs" id="tabs"></div>
+<div class="bar"><i id="fill" style="width:0"></i></div>
+<div class="pc"><span id="pct"></span><button class="tog" id="hide"></button></div>
+<div id="list"></div>
+<p class="foot"><button class="tog" id="edit"></button> <button class="tog" id="ref">↻ Refresh</button> <button class="tog" id="cp">Copy state</button></p><p class="foot" id="foot"></p>
+</main>
+<script>
+const N={K:'Kwame',F:'Kofi',R:'Karen',H:'Honoré',V:'Yvette',Z:'Zeeta',Y:'Yaa'},ALL='KFRHVZY';
+const D=[['2026-12-02','2026-12-02','Wed 2 Dec','🌙','tonight'],['2026-12-03','2026-12-03','Thu 3 Dec','🧑‍🌾','field day'],['2026-12-04','2026-12-04','Fri 4 Dec','🏠','public holiday, desk work'],['2026-12-05','2026-12-05','Sat 5 Dec','🔁','re-tests and evidence freeze'],['2026-12-06','2026-12-06','Sun 6 Dec','🎤','final slides and rehearsals'],['2026-12-07','2026-12-07','Mon 7 Dec','🏆','PITCH DAY'],['2026-12-08','2026-12-11','Tue 8 to Fri 11 Dec','✍️','the report'],['2026-12-12','2026-12-12','Sat 12 Dec','📬','submission']];
+// id, day, time, text, owners ('*' = everyone), done
+const T=[
+[1,0,'','Drive folders created and shared','H',1],[2,0,'','Test sheets drafted (consent, usability, demand)','H',1],[3,0,'','Prototype v1 live on GitHub Pages and tested offline','H',1],[4,0,'','DVF table written','H',1],[5,0,'','Evidence log and version log started','H',1],
+[6,0,'','Send the group update with the live app link','H'],[7,0,'9 pm','Reply “ok” to the group update','*'],[8,0,'','Email the lecturer the problem statement','K'],[9,0,'','Confirm Thursday times with the 3 campus vendors','K'],[10,0,'9 pm','Tell the team whether you can take part (final call)','F'],[11,0,'','Install the app and run the 5 timing tasks, report what breaks','HK'],[12,0,'','Add the live link to the version log and new rows to the AI-use log','H'],[13,0,'','Clone check: git status looks clean','H'],[14,0,'before 9 am Thu','Print 3 sets of Sheets 1 to 3','H'],
+[15,1,'9 am','Fix only the blockers found in the timing tasks','KH'],[16,1,'','Field round: 3 vendors, consent first, then the usability test','K'],[17,1,'','Demand conversations, kept separate from the usability test','H'],[18,1,'','Take notes for both sheets at the vendor','Z'],[19,1,'optional','Join the field round if you are on campus','VY'],[20,1,'9 pm','Upload all notes, photos and sheets to Drive','KHZ'],[21,1,'evening','Change list: feedback, change, reason','K'],[22,1,'','Update the evidence log','H'],
+[23,2,'','Build v2 from the change list (offline backup button, cache name g4-sales-v2)','KH'],[24,2,'','Push v2 to GitHub and check it updates on a phone','H'],[25,2,'6 pm','Pricing and cost model (real numbers or labelled assumptions)','V'],[26,2,'12 pm','Alternatives table: what vendors use today, cost, gaps','Y'],[27,2,'6 pm','Report sections 1 and 2 (problem, user, ideas compared)','R'],[28,2,'','Review the DVF table','R'],[29,2,'','Deck outline, 10 slides','H'],
+[30,3,'5 pm','Round 2 re-tests on v2 (2 to 3 vendors, one repeat)','KH'],[31,3,'5 pm','Demand results table with real counts','V'],[32,3,'7 pm','Slide 5 content: the innovation and its value','V'],[33,3,'6 pm','Evidence freeze: everything uploaded','*'],[34,3,'8 pm','Deck v1, real evidence only','H'],
+[35,4,'10 am','Slide story review notes to Honoré','R'],[36,4,'12 pm','Final deck','H'],[37,4,'12 pm','Defence card: 5 likely questions with answers','*'],[38,4,'','Practise the live demo twice, including offline mode','K'],[39,4,'3 pm','Rehearsal 1','*'],[40,4,'7 pm','Rehearsal 2','*'],
+[41,5,'','Deliver the pitch (6 minutes, live demo, questions)','*'],
+[42,6,'Tue 12 pm','Sub-team contribution, 3 lines each','KRV'],[43,6,'Tue 3 pm','150 words on campus vendors’ demand','Z'],[44,6,'Tue 8 pm','Report sections 3, 4 and 5','H'],[45,6,'Tue 8 pm','Combined reference list','R'],[46,6,'Tue 8 pm','Report section 6: demand, pricing, alternatives','V'],[47,6,'Wed 12 pm','Full draft assembled','H'],[48,6,'Wed','Section 7: limits and next steps','HR'],[49,6,'Thu','Team review and proofread','*'],[50,6,'Fri','Final edits','H'],
+[51,7,'','Submit report and deck on KOSI with the Drive link','H'],[52,7,'','Append the separate AI-use statement','H'],[53,7,'','Check file names: Group4_UC2101_EOS_Report and _Presentation','H']];
+const API='https://api.github.com/repos/honore-nduwayo/g4-sales-recorder/contents/desk/state.json';
+let S={},who='*',hideDone=false,tok='',msg='',tm=null,q=Promise.resolve();
+try{tok=localStorage.getItem('g4tok')||''}catch(e){}
+const own=t=>t[4]==='*'?ALL:t[4],k=(t,c)=>'t'+t[0]+'_'+c,on=(t,c)=>{const x=k(t,c);return x in S?!!S[x]:!!t[5]};
+const $=s=>document.querySelector(s);
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+async function load(){try{const r=await fetch(API+'?ref=main',{headers:{Accept:'application/vnd.github.raw+json'}});if(!r.ok)throw 0;S=await r.json()}catch(e){try{S=await (await fetch('state.json?'+Date.now())).json()}catch(e2){}}render()}
+async function save(){msg='Saving…';render();try{
+ const h={Authorization:'Bearer '+tok,Accept:'application/vnd.github+json'},g=await fetch(API+'?ref=main',{headers:h}),j=g.ok?await g.json():{};
+ const body={message:'desk: update ticks',content:btoa(unescape(encodeURIComponent(JSON.stringify(S)))),branch:'main'};if(j.sha)body.sha=j.sha;
+ const p=await fetch(API,{method:'PUT',headers:h,body:JSON.stringify(body)});
+ msg=p.ok?'Saved for everyone ✓ Viewers see it within about a minute.':'Could not save ('+p.status+'). Check the token.'}catch(e){msg='Could not save. Check the connection.'}render()}
+function put(o){if(!tok)return;Object.assign(S,o);render();clearTimeout(tm);tm=setTimeout(()=>{q=q.then(save)},1200)}
+function scope(t){return who==='*'?own(t):own(t).includes(who)?who:''}
+function render(){
+ const today=iso(new Date()),pd=Math.round((new Date('2026-12-07T00:00')-new Date(today+'T00:00'))/864e5);
+ $('#hero').innerHTML=`<span class="pill">🏆 Pitch: <b>${pd>0?pd+' day'+(pd>1?'s':''):pd===0?'today':'done'}</b></span><span class="pill">📬 Report: <b>Sat 12 Dec</b></span>`;
+ $('#tabs').innerHTML=['*',...ALL].map(c=>`<button class="${who===c?'on':''}" data-w="${c}">${c==='*'?'Whole group':N[c]}</button>`).join('');
+ let tot=0,dn=0;T.forEach(t=>{[...scope(t)].forEach(c=>{tot++;if(on(t,c))dn++})});
+ const p=tot?Math.round(dn*100/tot):0;$('#fill').style.width=p+'%';$('#pct').textContent=`${p}% done · ${dn} of ${tot} ticks`;
+ $('#hide').textContent=hideDone?'Show finished':'Hide finished';
+ let h='';
+ D.forEach((d,i)=>{const ts=T.filter(t=>t[1]===i&&scope(t)&&!(hideDone&&[...scope(t)].every(c=>on(t,c))));
+  if(!ts.length)return;
+  h+=`<div class="day"><h2>${d[3]} ${d[2]}</h2><small>${d[4]}</small>${today>=d[0]&&today<=d[1]?'<span class="now">Today</span>':''}</div><ul>`;
+  ts.forEach(t=>{const sc=[...scope(t)],n=sc.filter(c=>on(t,c)).length,all=n===sc.length;
+   h+=`<li class="t ${all?'d':''}"><button class="ck ${all?'y':n?'p':''}" data-t="${t[0]}" aria-label="Tick task" ${tok?'':'disabled'}>${all?'✓':n?'–':''}</button><div class="tx">${t[3]}${t[2]?`<span class="tm">⏰ ${t[2]}</span>`:''}</div><div class="chips">${[...own(t)].map(c=>`<button class="chip ${on(t,c)?'y':''} ${who===c?'me':''}" data-t="${t[0]}" data-c="${c}" ${tok?'':'disabled'}>${on(t,c)?'✓ ':''}${N[c]}</button>`).join('')}</div></li>`});
+  h+='</ul>'});
+ $('#list').innerHTML=h||'<p class="empty">Nothing left here. Lovely work 🎉</p>';
+ $('#edit').textContent=tok?'🔒 Lock':'🔑 Edit';$('#foot').textContent=tok?(msg||'Edit mode on. Ticks save for everyone.'):'View only. Honoré keeps this list up to date.'}
+document.addEventListener('click',e=>{
+ if(e.target.id==='edit'){if(tok){tok='';try{localStorage.removeItem('g4tok')}catch(x){}}else{const v=prompt('Paste your GitHub token. It stays in this browser only.');if(v){tok=v.trim();try{localStorage.setItem('g4tok',tok)}catch(x){}}}render();return}
+ if(e.target.id==='ref'){load();return}
+ if(e.target.id==='cp'){const t=JSON.stringify(S);(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{msg='State copied. Paste it into desk/state.json on GitHub.';render()}).catch(()=>{prompt('Copy this state:',t)});return}
+
+ const w=e.target.closest('[data-w]');if(w){who=w.dataset.w;render();return}
+ if(e.target.id==='hide'){hideDone=!hideDone;render();return}
+ const b=e.target.closest('[data-t]');if(!b)return;
+ const t=T.find(x=>x[0]==b.dataset.t);if(!t)return;
+ if(b.dataset.c){put({[k(t,b.dataset.c)]:!on(t,b.dataset.c)});return}
+ const sc=[...scope(t)],all=sc.every(c=>on(t,c)),o={};sc.forEach(c=>o[k(t,c)]=!all);put(o)});
+render();load();setInterval(()=>{if(!tok&&!document.hidden)load()},120000);
+</script></body></html>
