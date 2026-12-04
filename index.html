@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#0f6e56">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
-<title>Group 4 Sales Recorder, Prototype v1</title>
+<title>Group 4 Sales Recorder, Prototype v2</title>
 <style>
 :root{--bg:#f6f5f1;--sf:#fff;--tx:#1d1d1b;--mt:#6b6a64;--ac:#0f6e56;--on:#fff;--ac2:#e1f5ee;--bd:#dcdad2;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#161614;--sf:#222220;--tx:#f0efe9;--mt:#a3a199;--ac:#5dcaa5;--on:#0b2a21;--ac2:#0f3a2e;--bd:#3a3935;color-scheme:dark}}
@@ -31,76 +31,117 @@ button.ln.card{padding:14px 12px}
 input{width:100%;padding:12px;margin:0 0 8px;border:1px solid var(--bd);border-radius:10px;font:inherit;background:var(--bg);color:var(--tx)}
 .seg{display:flex;gap:6px;margin-bottom:8px}.seg button{flex:1;padding:12px 0;border-radius:10px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);font:inherit;font-weight:600}
 .seg button.on{background:var(--ac);color:var(--on);border-color:var(--ac)}
-.mt{color:var(--mt);font-size:13px}.sum{color:var(--mt);font-size:14px;min-height:20px}
+.cats{display:flex;gap:6px;overflow-x:auto;margin:0 0 10px;padding-bottom:4px}.cats button{white-space:nowrap;border:1px solid var(--bd);background:var(--sf);color:var(--tx);border-radius:18px;padding:9px 14px;font:inherit;font-weight:600}.cats button.on{background:var(--ac);color:var(--on);border-color:var(--ac)}.hrt{position:absolute;top:2px;left:4px;font-size:22px;color:var(--ac);padding:6px;line-height:1}.tile{cursor:pointer}.sb{height:10px;background:var(--ac);border-radius:6px;margin:2px 0 6px}input.ci{width:120px;margin:0;padding:8px}.mt{color:var(--mt);font-size:13px}.sum{color:var(--mt);font-size:14px;min-height:20px}
 #cart{position:fixed;left:0;right:0;bottom:calc(58px + env(safe-area-inset-bottom,0px));background:var(--sf);border-top:1px solid var(--bd);padding:10px 14px;display:none}
 nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--sf);border-top:1px solid var(--bd);padding-bottom:env(safe-area-inset-bottom,0px)}
 nav button{flex:1;padding:16px 0;border:0;background:transparent;color:var(--mt);font:inherit;font-weight:600}nav button.on{color:var(--ac);box-shadow:inset 0 3px 0 var(--ac)}
 #toast{position:fixed;left:50%;top:calc(12px + env(safe-area-inset-top,0px));transform:translateX(-50%);background:var(--tx);color:var(--bg);padding:10px 16px;border-radius:20px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}
 </style></head><body>
-<header><h1>Sales Recorder</h1><span>Prototype v1 · simulation</span></header>
+<header><h1>Sales Recorder</h1><span id="lg"></span><span>Prototype v2 · simulation</span></header>
 <main id="app"></main><div id="cart"></div>
-<nav><button data-act="nav" data-v="sell">Sell</button><button data-act="nav" data-v="ledger">Debts</button><button data-act="nav" data-v="items">Items</button><button data-act="nav" data-v="today">Today</button></nav>
+<nav><button data-act="nav" data-v="sell">Sell</button><button data-act="nav" data-v="ledger">Debts</button><button data-act="nav" data-v="items">Items</button><button data-act="nav" data-v="today">Today</button><button data-act="nav" data-v="month">Month</button></nav>
 <div id="toast"></div>
 <script>
-const K='g4proto_v1';let S,v='sell',cart=[],pay='cash',cust='',sel=null,rs=false;
-const def=()=>({p:[],s:[],l:[]});
-function load(){try{S=JSON.parse(localStorage.getItem(K))||def()}catch(e){S=def()}}
+const K='g4proto_v1';let S,v='sell',cart=[],pay='cash',cust='',sel=null,rs=false,cat='*',mo=0,given='',wantOpen=false,expCash=0;
+const TX={en:{nav_sell:'Sell',nav_ledger:'Debts',nav_items:'Items',nav_today:'Today',nav_month:'Month',cash:'Cash',momo:'MoMo',credit:'Credit',undo:'Undo',clear:'Clear',save:'Save sale',tap:'Tap items to start a sale',cust:'Customer name',all:'All',fav:'Favourites',given:'Amount given (optional)',change:'Change',short:'Customer is short by',asked:'＋ A customer asked for something we don’t have',asked_ph:'What did they ask for?',add:'Add',noted:'Noted',remind:'Remind on WhatsApp',phone:'Phone (optional)',notice:'Tell the customer: we save your name and what you owe, only on this phone. It is not shared, and you may refuse.',cashup:'Cash-up',counted:'Cash counted (GHS)'}},LN={en:'English'};
+let lang='en';try{lang=localStorage.getItem('g4lang')||'en'}catch(e){}if(!TX[lang])lang='en';
+const t=k=>(TX[lang]&&TX[lang][k])||TX.en[k]||k;
+const def=()=>({p:[],s:[],l:[],w:[],ph:{}});
+function load(){try{S=JSON.parse(localStorage.getItem(K))||def()}catch(e){S=def()}S.w=S.w||[];S.ph=S.ph||{}}
 function save(){try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}}
 const $=s=>document.querySelector(s),m=n=>'GHS '+(+n).toFixed(2);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const tot=()=>cart.reduce((a,c)=>a+c.price,0);
 function bal(){const b={};S.l.forEach(e=>{b[e.c]=(b[e.c]||0)+e.a});return b}
 function toast(t){const e=$('#toast');e.textContent=t;e.style.opacity=1;clearTimeout(toast.h);toast.h=setTimeout(()=>e.style.opacity=0,2200)}
+const cats=()=>[...new Set(S.p.map(p=>p.cat||'General'))];
 function rSell(){
  if(!S.p.length)return `<div class="card"><h2>Start here</h2><ol><li>Add your items in the Items tab, or load sample items below.</li><li>Tap an item each time you sell it.</li><li>Choose Cash, MoMo or Credit, then tap Save sale.</li></ol><button class="bt" data-act="sample">Load sample items</button></div>`;
+ const cs=cats(),hasF=S.p.some(p=>p.fav);if(cat==='♥'&&!hasF)cat='*';if(cat!=='*'&&cat!=='♥'&&!cs.includes(cat))cat='*';
  const q={};cart.forEach(c=>{q[c.id]=(q[c.id]||0)+1});
- return `<div class="grid">`+S.p.map(p=>`<button class="tile" data-act="add" data-id="${p.id}">${p.img?`<img src="${p.img}" alt="">`:`<span class="ph">${esc(p.name.charAt(0).toUpperCase())}</span>`}<b>${esc(p.name)}</b><small>${m(p.price)}</small>${q[p.id]?`<i>${q[p.id]}</i>`:''}</button>`).join('')+`</div>`}
+ const list=S.p.filter(p=>cat==='*'||(cat==='♥'?p.fav:(p.cat||'General')===cat));
+ const bar=`<div class="cats">${hasF?`<button class="${cat==='♥'?'on':''}" data-act="cat" data-k="♥">♥ ${t('fav')}</button>`:''}<button class="${cat==='*'?'on':''}" data-act="cat" data-k="*">${t('all')}</button>${cs.map(c=>`<button class="${cat===c?'on':''}" data-act="cat" data-k="${esc(c)}">${esc(c)}</button>`).join('')}</div>`;
+ return bar+`<div class="grid">`+list.map(p=>`<div class="tile" role="button" data-act="add" data-id="${p.id}"><span class="hrt" role="button" aria-label="Favourite" data-act="fav" data-id="${p.id}">${p.fav?'♥':'♡'}</span>${p.img?`<img src="${p.img}" alt="">`:`<span class="ph">${esc(p.name.charAt(0).toUpperCase())}</span>`}<b>${esc(p.name)}</b><small>${m(p.price)}</small>${q[p.id]?`<i>${q[p.id]}</i>`:''}</div>`).join('')+`</div>`+wantCard()}
+function wantCard(){return `<div class="card" style="margin-top:10px"><button class="bt2" style="width:100%" data-act="wopen">${t('asked')}</button>`+(wantOpen?`<div class="row"><input id="wi" placeholder="${t('asked_ph')}" style="margin:0"><button class="bt" data-act="wsave" style="flex:1">${t('add')}</button></div>`:'')+`</div>`}
+function chgText(){const g=parseFloat(given);if(given===''||isNaN(g))return '';const d=g-tot();return d>=0?t('change')+': '+m(d):t('short')+' '+m(-d)}
 function rCart(){
  const g={};cart.forEach(c=>{g[c.name]=(g[c.name]||0)+1});
- const sm=Object.keys(g).map(k=>g[k]+' × '+esc(k)).join(', ')||'Tap items to start a sale';
- $('#cart').innerHTML=`<div class="sum">${sm}</div><div class="tot">${m(tot())}</div><div class="seg">${['cash','momo','credit'].map(p=>`<button class="${pay===p?'on':''}" data-act="pay" data-p="${p}">${{cash:'Cash',momo:'MoMo',credit:'Credit'}[p]}</button>`).join('')}</div>`+(pay==='credit'?`<input id="cust" list="cl" placeholder="Customer name" value="${esc(cust)}" autocomplete="off"><datalist id="cl">${Object.keys(bal()).map(n=>`<option value="${esc(n)}">`).join('')}</datalist>`:'')+`<div class="row"><button class="bt2" data-act="undo">Undo</button><button class="bt2" data-act="clear">Clear</button><button class="bt" data-act="save">Save sale</button></div>`}
+ const sm=Object.keys(g).map(k=>g[k]+' × '+esc(k)).join(', ')||t('tap');
+ $('#cart').innerHTML=`<div class="sum">${sm}</div><div class="tot">${m(tot())}</div><div class="seg">${['cash','momo','credit'].map(p=>`<button class="${pay===p?'on':''}" data-act="pay" data-p="${p}">${t(p)}</button>`).join('')}</div>`
+ +(pay==='cash'?`<input id="given" type="number" inputmode="decimal" placeholder="${t('given')}" value="${esc(given)}"><div class="mt" id="chg">${chgText()}</div>`:'')
+ +(pay==='credit'?`<input id="cust" list="cl" placeholder="${t('cust')}" value="${esc(cust)}" autocomplete="off"><datalist id="cl">${Object.keys(bal()).map(n=>`<option value="${esc(n)}">`).join('')}</datalist><div class="mt">${t('notice')}</div>`:'')
+ +`<div class="row"><button class="bt2" data-act="undo">${t('undo')}</button><button class="bt2" data-act="clear">${t('clear')}</button><button class="bt" data-act="save">${t('save')}</button></div>`}
 function rLedger(){
  const b=bal();
- if(sel){const e=S.l.filter(x=>x.c===sel).slice().reverse();return `<button class="bt2" data-act="back">‹ Back</button><div class="card" style="margin-top:10px"><h2>${esc(sel)}</h2><div class="tot">${m(b[sel]||0)} owed</div><input id="amt" type="number" inputmode="decimal" placeholder="Amount paid (GHS)"><div class="row"><button class="bt2" data-act="payall">Pay all</button><button class="bt" data-act="repay">Record payment</button></div></div><div class="card">`+e.map(x=>`<div class="ln"><span>${new Date(x.t).toLocaleDateString()} · ${esc(x.n)}</span><b>${x.a<0?'−':'+'}${m(Math.abs(x.a))}</b></div>`).join('')+`</div>`}
+ if(sel){const e=S.l.filter(x=>x.c===sel).slice().reverse();return `<button class="bt2" data-act="back">‹ Back</button><div class="card" style="margin-top:10px"><h2>${esc(sel)}</h2><div class="tot">${m(b[sel]||0)} owed</div><input id="amt" type="number" inputmode="decimal" placeholder="Amount paid (GHS)"><div class="row"><button class="bt2" data-act="payall">Pay all</button><button class="bt" data-act="repay">Record payment</button></div><input id="ph" type="tel" placeholder="${t('phone')}" value="${esc(S.ph[sel]||'')}" style="margin-top:10px"><button class="bt2" style="width:100%" data-act="remind">${t('remind')}</button><p class="mt">Only save a number if the customer agrees.</p></div><div class="card">`+e.map(x=>`<div class="ln"><span>${new Date(x.t).toLocaleDateString()} · ${esc(x.n)}</span><b>${x.a<0?'−':'+'}${m(Math.abs(x.a))}</b></div>`).join('')+`</div>`}
  const r=Object.keys(b).filter(k=>b[k]>0.005).sort((a,c)=>b[c]-b[a]),t=r.reduce((a,k)=>a+b[k],0);
  return `<div class="card"><h2>Who owes you</h2><div class="tot">${m(t)}</div></div>`+(r.length?r.map(k=>`<button class="ln card" data-act="sel" data-c="${esc(k)}"><span>${esc(k)}</span><b>${m(b[k])}</b></button>`).join(''):`<p class="mt">No debts yet. Save a sale as Credit and it will show here.</p>`)}
-function rItems(){return `<div class="card"><h2>Add an item</h2><input id="pn" placeholder="Item name"><input id="pp" type="number" inputmode="decimal" placeholder="Price (GHS)"><label class="mt">Photo (optional)<input id="pf" type="file" accept="image/*" capture="environment"></label><button class="bt" data-act="addp" style="width:100%">Add item</button></div>`+S.p.map(p=>`<div class="ln card"><span>${esc(p.name)} · ${m(p.price)}</span><button class="bt2" data-act="delp" data-id="${p.id}">Remove</button></div>`).join('')+`<div class="card"><div class="row"><button class="bt2" data-act="sample">Load sample items</button><button class="bt2" data-act="reset">${rs?'Tap again to erase':'Reset all data'}</button></div><p class="mt">Everything runs on this phone and needs no internet once the page is open. This is a test simulation: use made-up items and customers only.</p></div>`}
+function rItems(){return `<div class="card"><h2>Add an item</h2><input id="pn" placeholder="Item name"><input id="pp" type="number" inputmode="decimal" placeholder="Price (GHS)"><input id="pc" list="cl2" placeholder="Category (for example Drinks)"><datalist id="cl2">${cats().map(c=>`<option value="${esc(c)}">`).join('')}</datalist><label class="mt">Photo (optional)<input id="pf" type="file" accept="image/*" capture="environment"></label><button class="bt" data-act="addp" style="width:100%">Add item</button></div>`+S.p.map(p=>`<div class="ln card"><span>${esc(p.name)} · ${m(p.price)}</span><span><input class="ci" data-cid="${p.id}" list="cl2" value="${esc(p.cat||'General')}" aria-label="Category"> <button class="bt2" data-act="delp" data-id="${p.id}">Remove</button></span></div>`).join('')+`<div class="card"><h3>Backup</h3><div class="row"><button class="bt2" data-act="bk">Download backup</button><button class="bt2" data-act="bkc">Copy backup</button></div><label class="mt">Restore from a backup file<input id="rf" type="file" accept=".json,application/json"></label></div><div class="card"><div class="row"><button class="bt2" data-act="sample">Load sample items</button><button class="bt2" data-act="reset">${rs?'Tap again to erase':'Reset all data'}</button></div><p class="mt">Everything runs on this phone and needs no internet once the page is open. This is a test simulation: use made-up items and customers only.</p></div>`}
+function mText(d){const o=mData(d);return `Monthly statement, ${o.label}\nSales: ${m(o.tot)} (${o.n} sale${o.n===1?'':'s'})\nCash: ${m(o.c)}\nMoMo: ${m(o.mm)}\nOn credit: ${m(o.cr)}\nPayments received: ${m(o.pr)}\nTotal still owed: ${m(o.ow)}\nBest sellers:\n`+(o.top.map((k,i)=>`${i+1}. ${k} (${o.tp[k].n} sold, ${m(o.tp[k].r)})`).join('\n')||'none yet')+'\nCustomers asked for:\n'+(o.wa.map(w=>`- ${w.n} (${w.c})`).join('\n')||'nothing logged')}
+function mData(d){const y=d.getFullYear(),m0=d.getMonth(),inM=t=>{const x=new Date(t);return x.getFullYear()===y&&x.getMonth()===m0};
+ const ss=S.s.filter(x=>inM(x.t)),sm=k=>ss.filter(x=>x.pay===k).reduce((a,x)=>a+x.tot,0),tp={};
+ ss.forEach(x=>x.it.forEach(i=>{const e=tp[i.name]||(tp[i.name]={n:0,r:0});e.n++;e.r+=i.price}));
+ const top=Object.keys(tp).sort((a,b)=>tp[b].n-tp[a].n).slice(0,5);
+ return{label:d.toLocaleDateString([],{month:'long',year:'numeric'}),n:ss.length,tot:ss.reduce((a,x)=>a+x.tot,0),c:sm('cash'),mm:sm('momo'),cr:sm('credit'),pr:S.l.filter(x=>x.a<0&&inM(x.t)).reduce((a,x)=>a-x.a,0),ow:Object.values(bal()).reduce((a,x)=>a+(x>0.005?x:0),0),tp,top,wa:wantsOf(inM)}}
+function wantsOf(inM){const c={};S.w.filter(x=>inM(x.t)).forEach(x=>{const k=x.n.trim().toLowerCase();(c[k]||(c[k]={n:x.n.trim(),c:0})).c++});return Object.values(c).sort((a,b)=>b.c-a.c).slice(0,5)}
+function mDate(){const d=new Date();d.setDate(1);d.setMonth(d.getMonth()+mo);return d}
+function rMonth(){const o=mData(mDate()),L=(a,b)=>`<div class="ln"><span>${a}</span><b>${m(b)}</b></div>`,mx=o.top.length?o.tp[o.top[0]].n:1;
+ return `<div class="row" style="margin:0 0 10px"><button class="bt2" data-act="mprev">‹</button><button class="bt2" style="flex:3" disabled>${o.label}</button><button class="bt2" data-act="mnext">›</button></div><div class="card"><h2>Monthly statement</h2><div class="tot">${m(o.tot)}</div><div class="mt">${o.n} sale${o.n===1?'':'s'}</div>${L('Cash',o.c)}${L('MoMo',o.mm)}${L('On credit',o.cr)}${L('Payments received',o.pr)}${L('Total still owed',o.ow)}</div><div class="card"><h3>Best sellers</h3>`+(o.top.map(k=>`<div class="ln"><span>${esc(k)}</span><b>${o.tp[k].n} sold · ${m(o.tp[k].r)}</b></div><div class="sb" style="width:${Math.round(o.tp[k].n*100/mx)}%"></div>`).join('')||'<p class="mt">No sales this month yet.</p>')+`</div><div class="card"><h3>Customers asked for</h3>`+(o.wa.map(w=>`<div class="ln"><span>${esc(w.n)}</span><b>${w.c} time${w.c===1?'':'s'}</b></div>`).join('')||'<p class="mt">Nothing logged this month.</p>')+`</div><button class="bt" style="width:100%" data-act="copym">Copy statement</button>`}
 function rToday(){
  const d=new Date().toDateString(),ts=S.s.filter(x=>new Date(x.t).toDateString()===d),sm=k=>ts.filter(x=>x.pay===k).reduce((a,x)=>a+x.tot,0);
  const pr=S.l.filter(x=>x.a<0&&new Date(x.t).toDateString()===d).reduce((a,x)=>a-x.a,0),ow=Object.values(bal()).reduce((a,x)=>a+(x>0.005?x:0),0);
+ expCash=sm('cash')+pr;
  const L=(a,b)=>`<div class="ln"><span>${a}</span><b>${m(b)}</b></div>`;
- return `<div class="card"><h2>Today</h2><div class="tot">${m(ts.reduce((a,x)=>a+x.tot,0))}</div>${L('Cash',sm('cash'))}${L('MoMo',sm('momo'))}${L('On credit',sm('credit'))}${L('Payments received',pr)}${L('Total owed to you',ow)}</div><div class="card"><h3>Recent sales</h3>`+(ts.slice(-8).reverse().map(x=>`<div class="ln"><span>${new Date(x.t).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})} · ${x.it.length} item(s) · ${x.pay}${x.c?' · '+esc(x.c):''}</span><b>${m(x.tot)}</b></div>`).join('')||'<p class="mt">No sales yet today.</p>')+`</div>`}
+ return `<div class="card"><h2>Today</h2><div class="tot">${m(ts.reduce((a,x)=>a+x.tot,0))}</div>${L('Cash',sm('cash'))}${L('MoMo',sm('momo'))}${L('On credit',sm('credit'))}${L('Payments received',pr)}${L('Total owed to you',ow)}</div><div class="card"><h3>${t('cashup')}</h3>${L('Expected cash',expCash)}<input id="cnt" type="number" inputmode="decimal" placeholder="${t('counted')}"><div class="mt" id="cdf"></div><p class="mt">Expected cash = cash sales plus debt payments received today. It assumes those payments were cash.</p></div><div class="card"><h3>Recent sales</h3>`+(ts.slice(-8).reverse().map(x=>`<div class="ln"><span>${new Date(x.t).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})} · ${x.it.length} item(s) · ${x.pay}${x.c?' · '+esc(x.c):''}</span><b>${m(x.tot)}</b></div>`).join('')||'<p class="mt">No sales yet today.</p>')+`</div>`}
 function render(){
- document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
- $('#app').innerHTML={sell:rSell,ledger:rLedger,items:rItems,today:rToday}[v]();
+ document.querySelectorAll('nav button').forEach(b=>{b.classList.toggle('on',b.dataset.v===v);b.textContent=t('nav_'+b.dataset.v)});
+ const lg=$('#lg');if(lg)lg.innerHTML=Object.keys(TX).length>1?`<select id="lang">${Object.keys(TX).map(k=>`<option value="${k}" ${k===lang?'selected':''}>${LN[k]||k}</option>`).join('')}</select> `:'';
+ $('#app').innerHTML={sell:rSell,ledger:rLedger,items:rItems,today:rToday,month:rMonth}[v]();
  const c=$('#cart');c.style.display=v==='sell'&&S.p.length?'block':'none';if(v==='sell'&&S.p.length)rCart()}
 function shrink(f){return new Promise(r=>{const fr=new FileReader();fr.onload=()=>{const i=new Image();i.onload=()=>{const c=document.createElement('canvas');c.width=c.height=96;const x=c.getContext('2d'),s=Math.min(i.width,i.height);x.drawImage(i,(i.width-s)/2,(i.height-s)/2,s,s,0,0,96,96);r(c.toDataURL('image/jpeg',.6))};i.onerror=()=>r('');i.src=fr.result};fr.onerror=()=>r('');fr.readAsDataURL(f)})}
 async function addp(){const n=$('#pn').value.trim(),pr=parseFloat($('#pp').value);if(!n||!(pr>=0)){toast('Enter a name and a price');return}
- const f=$('#pf').files[0],img=f?await shrink(f):'';S.p.push({id:'p'+Date.now(),name:n,price:pr,img});save();render();toast('Item added')}
+ const f=$('#pf').files[0],img=f?await shrink(f):'';S.p.push({id:'p'+Date.now(),name:n,price:pr,img,cat:($('#pc').value.trim()||'General'),fav:0});save();render();toast('Item added')}
 function act(a,d){
  if(a==='nav'){v=d.v;sel=null}
  else if(a==='add'){const p=S.p.find(x=>x.id===d.id);if(p)cart.push({id:p.id,name:p.name,price:p.price})}
  else if(a==='undo')cart.pop();
- else if(a==='clear'){cart=[];cust=''}
+ else if(a==='clear'){cart=[];cust='';given=''}
  else if(a==='pay')pay=d.p;
  else if(a==='save'){
   if(!cart.length){toast('Tap an item first');return}
   const c=cust.trim();if(pay==='credit'&&!c){toast('Enter the customer name');return}
   const t=Date.now(),T=tot();S.s.push({t,it:cart,tot:T,pay,c:pay==='credit'?c:''});
   if(pay==='credit')S.l.push({t,c,a:T,n:'Credit sale'});
-  save();toast('Saved '+m(T)+' · '+pay);cart=[];cust='';pay='cash'}
+  save();toast('Saved '+m(T)+' · '+pay);cart=[];cust='';pay='cash';given=''}
  else if(a==='sel')sel=d.c;else if(a==='back')sel=null;
  else if(a==='repay'||a==='payall'){
   const b=bal()[sel]||0,el=$('#amt');let amt=a==='payall'?b:parseFloat(el&&el.value);
   if(!(amt>0)){toast('Enter an amount');return}amt=Math.min(amt,b);
   S.l.push({t:Date.now(),c:sel,a:-amt,n:'Payment'});save();toast('Recorded '+m(amt))}
+ else if(a==='cat')cat=d.k;
+ else if(a==='wopen')wantOpen=!wantOpen;
+ else if(a==='wsave'){const el=$('#wi'),n=el&&el.value.trim();if(!n){toast(t('asked_ph'));return}S.w.push({t:Date.now(),n});save();wantOpen=false;toast(t('noted'))}
+ else if(a==='remind'){const el=$('#ph'),raw=(el&&el.value||'').trim();let dg=raw.replace(/\D/g,'');if(!dg){toast(t('phone'));return}if(dg[0]==='0')dg='233'+dg.slice(1);S.ph[sel]=raw;save();
+  const owed=bal()[sel]||0,msg='Hello '+sel+', a friendly reminder that you owe '+m(owed)+'. Thank you.';window.open('https://wa.me/'+dg+'?text='+encodeURIComponent(msg),'_blank');return}
+ else if(a==='fav'){const p=S.p.find(x=>x.id===d.id);if(p){p.fav=p.fav?0:1;save()}}
+ else if(a==='mprev')mo--;else if(a==='mnext'){if(mo<0)mo++}
+ else if(a==='copym'){const t=mText(mDate());(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('Statement copied')).catch(()=>toast('Could not copy'));return}
+ else if(a==='bk'){const b=new Blob([JSON.stringify(S)],{type:'application/json'}),l=document.createElement('a');l.href=URL.createObjectURL(b);l.download='sales-backup-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(l);l.click();l.remove();toast('Backup downloaded');return}
+ else if(a==='bkc'){(navigator.clipboard?navigator.clipboard.writeText(JSON.stringify(S)):Promise.reject()).then(()=>toast('Backup copied')).catch(()=>toast('Could not copy'));return}
  else if(a==='addp'){addp();return}
  else if(a==='delp'){S.p=S.p.filter(x=>x.id!==d.id);save()}
- else if(a==='sample'){S.p=[['Water',3],['Bread',5],['Biscuits',4],['Sachet water',1],['Soft drink',6],['Eggs',2]].map((x,i)=>({id:'s'+i,name:x[0],price:x[1],img:''}));save();toast('Sample items loaded')}
+ else if(a==='sample'){S.p=[['Water',3,'Drinks'],['Bread',5,'Food'],['Biscuits',4,'Food'],['Sachet water',1,'Drinks'],['Soft drink',6,'Drinks'],['Eggs',2,'Food']].map((x,i)=>({id:'s'+i,name:x[0],price:x[1],img:'',cat:x[2],fav:0}));save();toast('Sample items loaded')}
  else if(a==='reset'){if(!rs){rs=true;setTimeout(()=>{rs=false;render()},4000)}else{S=def();save();cart=[];rs=false;toast('Data erased')}}
  render()}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b)act(b.dataset.act,b.dataset)});
-document.addEventListener('input',e=>{if(e.target.id==='cust')cust=e.target.value});
+document.addEventListener('change',e=>{
+ if(e.target.id==='lang'){lang=e.target.value;try{localStorage.setItem('g4lang',lang)}catch(x){}render();return}
+ if(e.target.dataset&&e.target.dataset.cid){const p=S.p.find(x=>x.id===e.target.dataset.cid);if(p){p.cat=e.target.value.trim()||'General';save();render()}}
+ if(e.target.id==='rf'&&e.target.files[0]){const fr=new FileReader();fr.onload=()=>{try{const o=JSON.parse(fr.result);if(!Array.isArray(o.p)||!Array.isArray(o.s)||!Array.isArray(o.l))throw 0;S=o;S.w=S.w||[];S.ph=S.ph||{};save();cart=[];render();toast('Backup restored')}catch(x){toast('That file is not a valid backup')}};fr.readAsText(e.target.files[0])}});
+document.addEventListener('input',e=>{const i=e.target.id;
+ if(i==='cust')cust=e.target.value;
+ if(i==='given'){given=e.target.value;const c=$('#chg');if(c)c.textContent=chgText()}
+ if(i==='cnt'){const c=$('#cdf'),g=parseFloat(e.target.value);if(c)c.textContent=isNaN(g)?'':Math.abs(g-expCash)<0.005?'Matches':g>expCash?'Over by '+m(g-expCash):'Short by '+m(expCash-g)}});
 load();render();
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{})}
 </script></body></html>
